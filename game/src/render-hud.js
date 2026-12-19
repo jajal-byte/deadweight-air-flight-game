@@ -3,7 +3,7 @@
 // WEIGHT gauge filling red, and a STALL warning that creeps closer with
 // every passenger taken aboard.
 import { AIRCRAFT, COLOURS, SCORE } from './config.js';
-import { aircraftOf, stallSpeed, totalWeightKg, weightFraction, headingDegrees, tideFraction, usableRunwayLength } from './flight-physics.js';
+import { aircraftOf, stallSpeed, totalWeightKg, weightFraction, headingDegrees, tideFraction, usableRunwayLength, isOverloaded } from './flight-physics.js';
 import { ringDistance, finalScore } from './missions-rescue.js';
 import { label, VIEW } from './render-terrain.js';
 
@@ -27,16 +27,21 @@ export function drawHud(ctx, state, opts = {}) {
   // Bottom instrument bar (hidden in cockpit view, gauges replace it).
   if (!opts.cockpit) {
   panel(ctx, 24, VIEW.h - 118, VIEW.w - 48, 96, 18);
-  instrument(ctx, 'ALT', `${Math.max(0, Math.round(p.alt))} ft`, 128, VIEW.h - 74);
-  instrument(ctx, 'SPD', `${Math.round(p.speed)} kt`, 300, VIEW.h - 74);
-  instrument(ctx, 'HDG', `${String(headingDegrees(p.heading)).padStart(3, '0')}°`, 472, VIEW.h - 74);
-  instrument(ctx, 'FUEL', `${Math.round(state.fuel)}${state.reserve > 0 ? ` +${Math.round(state.reserve)}R` : ''}`, 644, VIEW.h - 74,
+  instrument(ctx, 'ALT', `${Math.max(0, Math.round(p.alt))} ft`, 118, VIEW.h - 74);
+  // Vertical speed: the load made visible, red when she sinks.
+  const vsFpm = Math.round((p.verticalSpeed || 0) * 60);
+  ctx.textAlign = 'center'; ctx.font = '900 19px system-ui, sans-serif';
+  ctx.fillStyle = vsFpm < -120 ? COLOURS.danger : '#9fb4d8';
+  ctx.fillText(`${vsFpm < 0 ? '▼' : '▲'} ${Math.abs(vsFpm)} ft/min`, 118, VIEW.h - 30);
+  instrument(ctx, 'SPD', `${Math.round(p.speed)} kt`, 282, VIEW.h - 74);
+  instrument(ctx, 'HDG', `${String(headingDegrees(p.heading)).padStart(3, '0')}°`, 446, VIEW.h - 74);
+  instrument(ctx, 'FUEL', `${Math.round(state.fuel)}${state.reserve > 0 ? ` +${Math.round(state.reserve)}R` : ''}`, 610, VIEW.h - 74,
     state.fuel < 18 ? COLOURS.danger : '#ffffff');
 
   // WEIGHT gauge: the heart of the game, red as it fills.
-  const gx = 790, gy = VIEW.h - 96, gw = 300, gh = 26;
-  ctx.textAlign = 'left'; ctx.font = '800 19px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
-  ctx.fillText(`WEIGHT ${Math.round(totalWeightKg(state))} kg`, gx, gy - 8);
+  const gx = 742, gy = VIEW.h - 94, gw = 356, gh = 30;
+  ctx.textAlign = 'left'; ctx.font = '900 22px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
+  ctx.fillText(`WEIGHT ${Math.round(totalWeightKg(state)).toLocaleString('en-US')} kg${state.flaps ? ' · FLAPS' : ''}`, gx, gy - 10);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
   roundRect(ctx, gx, gy, gw, gh, 8); ctx.fill();
   const frac = weightFraction(state);
@@ -44,7 +49,7 @@ export function drawHud(ctx, state, opts = {}) {
   roundRect(ctx, gx, gy, gw * frac, gh, 8); ctx.fill();
   const stall = stallSpeed(state);
   const nearStall = p.speed < stall + 14;
-  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.font = '900 25px system-ui, sans-serif';
   ctx.fillStyle = state.stalling ? COLOURS.danger : nearStall ? '#ffc300' : '#9fb4d8';
   const stallText = state.stalling ? '⚠ STALL!' : `STALL ${Math.round(stall)} kt${nearStall ? ' — CLOSE!' : ''}`;
   if (!state.stalling || Math.sin(state.time * 10) > -0.3) ctx.fillText(stallText, gx, gy + gh + 30);
@@ -58,6 +63,11 @@ export function drawHud(ctx, state, opts = {}) {
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillText(`Passengers ${state.passengers}/${ac.seats}   Cargo ${state.cargo}`, 44, 196);
   ctx.fillText(`Rescued ${state.rescued}   Score ${finalScore(state)}`, 44, 226);
+  // Seat pips: gold = a rescued person aboard, each one real kilograms.
+  for (let i = 0; i < ac.seats; i++) {
+    ctx.fillStyle = i < state.passengers ? COLOURS.gold : 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.arc(340 - (ac.seats - 1 - i) * 13, 160, 5.5, 0, Math.PI * 2); ctx.fill();
+  }
 
   // Top-right: objective + tide clock.
   panel(ctx, VIEW.w - 386, 132, 362, 118, 14);
@@ -72,6 +82,21 @@ export function drawHud(ctx, state, opts = {}) {
   roundRect(ctx, VIEW.w - 366, 210, 322, 16, 6); ctx.fill();
   ctx.fillStyle = '#1273a8';
   roundRect(ctx, VIEW.w - 366, 210, 322 * tideFraction(state), 16, 6); ctx.fill();
+
+  // OVERLOAD banner: the decision every rescue builds toward, named with
+  // its three ways out. Only when the wing is truly near the stall.
+  if (isOverloaded(state) && state.mode === 'fly') {
+    const bw = 620, bx = VIEW.w / 2 - bw / 2, by = 260;
+    ctx.fillStyle = 'rgba(120,10,32,0.88)';
+    roundRect(ctx, bx, by, bw, 62, 14); ctx.fill();
+    ctx.strokeStyle = COLOURS.danger; ctx.lineWidth = 2.5;
+    roundRect(ctx, bx, by, bw, 62, 14); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.font = '900 27px system-ui, sans-serif';
+    ctx.fillText(`⚠ OVERLOAD — STALL ${Math.round(stallSpeed(state))} kt · SPD ${Math.round(p.speed)} kt`, VIEW.w / 2, by + 29);
+    ctx.font = '800 18px system-ui, sans-serif'; ctx.fillStyle = '#ffd7de';
+    ctx.fillText('X drop cargo −250 · F burn reserve · G flaps', VIEW.w / 2, by + 53);
+  }
 
   if (state.message && state.time < state.messageUntil) {
     panel(ctx, VIEW.w / 2 - 430, opts.cockpit ? VIEW.h - 272 : VIEW.h - 176, 860, 44, 12);
@@ -144,7 +169,7 @@ export function drawMap(ctx, state) {
       ctx.fillStyle = '#ffffff'; ctx.font = '900 14px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(String(isl.waiting), x + r * 0.7, y - r * 0.7 + 5);
     }
-    if (r > 20) label(ctx, isl.name, x, y + r + 15, 13, '#dbe7ff');
+    if (r > 31) label(ctx, isl.name, x, y + r + 15, 13, '#dbe7ff');
   }
   const rw = state.world.runway;
   ctx.save();
@@ -265,7 +290,7 @@ export function drawMenu(ctx, state) {
     'People are stranded on 24 islands. Fly through the gold ring',
     'over an island and press SPACE to winch one aboard.',
     'Every rescue makes you HEAVIER: stall speed rises, climb fades,',
-    'turns widen. Drop cargo (X) or burn reserve fuel (F) to lighten up.',
+    'turns widen. Drop cargo (X), burn reserve (F) or drop flaps (G).',
     'Thread 18 storm gates, then land on the one runway —',
     'before the tide drowns it.',
   ];

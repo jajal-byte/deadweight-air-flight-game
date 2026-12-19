@@ -26,7 +26,7 @@ function newState() {
     plane: { x: -650, z: 1500, alt: 130, heading: 0.25, pitch: 0.08, roll: 0, speed: 86, throttle: 0.72, verticalSpeed: 0 },
     passengers: 0, cargo: START_CARGO, fuel: START_FUEL, reserve: RESERVE_FUEL,
     rescued: 0, droppedCargo: 0, gatesThreaded: 0, score: 0, damage: 0,
-    windX: 0, windZ: 0, shake: 0, stalling: false, inGate: false, airborne: true,
+    windX: 0, windZ: 0, shake: 0, stalling: false, inGate: false, airborne: true, flaps: false,
     message: '', messageUntil: 0, ring: null, cockpit: false, lossReason: '', landingQuality: '',
     planeScreen: { x: 560, y: 452, scale: 1.02 },
   };
@@ -45,14 +45,14 @@ function applyShotPreset(name) {
     // sinking runway beyond it and the storm wall closing in behind.
     state.mode = 'fly'; state.time = 196;
     p.x = -480; p.z = 40; p.alt = 430; p.heading = 0.30; p.roll = 0.52; p.pitch = 0.05;
-    p.speed = 82; p.throttle = 0.9;
+    p.speed = 82; p.throttle = 0.9; p.verticalSpeed = -7; // sinking under the load
     state.passengers = 8; state.rescued = 8; state.cargo = 3; state.fuel = 58; state.reserve = 20;
     state.score = 8000;
     state.world.islands[1].waiting = 3;
     refreshRing(state);
     state.ring = { island: state.world.islands[1], x: -260, z: -820, alt: 300, radius: 95 };
-    state.planeScreen = { x: 362, y: 438, scale: 1.08 };
-    say(state, 'Full house: 8 aboard and heavy — ring ahead, runway drowning, storm behind.');
+    state.planeScreen = { x: 372, y: 412, scale: 1.16 };
+    say(state, 'FULL: 8 aboard and sinking — 3 still waiting at the ring ahead.');
     state.messageUntil = state.time + 99;
   } else if (name === 'gate') {
     // Cockpit view threading the storm gate that guards the runway approach.
@@ -98,6 +98,10 @@ const input = createInput(canvas, {
     else if (state.mode === 'fly' && key === ' ') tryRescue(state, audio);
     else if (state.mode === 'fly' && key === 'x') dropCargo(state, audio);
     else if (state.mode === 'fly' && key === 'f') burnReserve(state, audio);
+    else if (state.mode === 'fly' && key === 'g') {
+      state.flaps = !state.flaps;
+      say(state, state.flaps ? 'Flaps down: stall speed drops, drag rises.' : 'Flaps up: clean wing, faster stall.');
+    }
     else if (/^[1-9]$/.test(key)) {
       const idx = Number(key) - 1;
       if (state.totalRescues + state.rescued >= AIRCRAFT[idx].unlockRescues) {

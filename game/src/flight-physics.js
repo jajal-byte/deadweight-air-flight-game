@@ -14,9 +14,18 @@ export function totalWeightKg(state) {
 }
 
 // Stall speed grows with the square root of weight, like a real wing.
+// Flaps (G) buy a slower stall at the price of drag: the overloaded
+// pilot's third way out, beside dropping cargo and burning reserve fuel.
 export function stallSpeed(state) {
   const ac = aircraftOf(state);
-  return ac.stallBase * Math.sqrt(totalWeightKg(state) / ac.emptyKg);
+  const base = ac.stallBase * Math.sqrt(totalWeightKg(state) / ac.emptyKg);
+  return state.flaps ? base * 0.88 : base;
+}
+
+// Overload: the gauge is in the red and the stall is within reach of the
+// airspeed. This is the moment every rescue has been building toward.
+export function isOverloaded(state) {
+  return weightFraction(state) > 0.8 || state.plane.speed < stallSpeed(state) + 14;
 }
 
 export function weightFraction(state) {
@@ -45,7 +54,8 @@ export function stepFlight(state, input, dt) {
 
   // Throttle chases the lever; drag rises with weight and with climbing.
   p.throttle = clamp(p.throttle + input.throttleDelta * dt * 0.55, 0, 1);
-  const thrustSpeed = state.fuel > 0 ? ac.maxSpeed * (0.25 + 0.75 * p.throttle) : 0;
+  const flapDrag = state.flaps ? 18 : 0; // flaps hang in the wind
+  const thrustSpeed = state.fuel > 0 ? ac.maxSpeed * (0.25 + 0.75 * p.throttle) - flapDrag : 0;
   const climbDrag = Math.max(0, p.pitch) * 55 * heavy;
   p.speed += ((thrustSpeed - climbDrag) - p.speed) * Math.min(1, dt * 0.45);
   p.speed = Math.max(0, p.speed);

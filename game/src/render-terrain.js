@@ -149,7 +149,9 @@ function drawIsland(ctx, state, project, isl) {
       ctx.fillRect(px, py - r * 0.16, r * 0.09, r * 0.06);
     }
   }
-  if (r > 110 && base.x > 190 && base.x < VIEW.w - 190 && base.y < 560) label(ctx, isl.name + (isl.waiting ? ` · ${isl.waiting} waiting` : ''), base.x, base.y + r * 0.36 + 16, 15);
+  // Island names only for big, left-of-runway islands: on the runway side
+  // they collided with the STORM GATE and SINKING RUNWAY labels.
+  if (r > 170 && base.x > 190 && base.x < 720 && base.y < 560) label(ctx, isl.name + (isl.waiting ? ` · ${isl.waiting} waiting` : ''), base.x, base.y + r * 0.36 + 16, 15);
 }
 
 function drawStormGate(ctx, state, project, gate) {
@@ -192,7 +194,7 @@ function drawStormGate(ctx, state, project, gate) {
     ctx.strokeStyle = 'rgba(255,195,0,0.85)'; ctx.lineWidth = Math.max(2, 5 * base.scale);
     ctx.beginPath(); ctx.ellipse(eye.x, eye.y, w * 0.30, w * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  if (w > 170) label(ctx, 'STORM GATE', base.x, top.y - 14, 16, '#cdd8ff');
+  if (w > 240) label(ctx, 'STORM GATE', base.x, top.y - 14, 17, '#cdd8ff', true);
 }
 
 function drawRunway(ctx, state, project) {
@@ -235,8 +237,8 @@ function drawRunway(ctx, state, project) {
   ctx.setLineDash([]);
   const labelPt = corner(0, 0, 130);
   if (labelPt && labelPt.forward < 3400) {
-    label(ctx, `SINKING RUNWAY · ${Math.round(usable)} m left`, labelPt.x, labelPt.y, 19, '#ffffff');
-    label(ctx, `tide ${Math.round(tideFraction(state) * 100)}% — land before it drowns`, labelPt.x, labelPt.y + 24, 15, '#ffe08a');
+    label(ctx, `SINKING RUNWAY · ${Math.round(usable)} m left`, labelPt.x, labelPt.y, 22, '#ffffff', true);
+    label(ctx, `tide ${Math.round(tideFraction(state) * 100)}% — land before it drowns`, labelPt.x, labelPt.y + 27, 16, '#ffe08a', true);
   }
 }
 
@@ -254,7 +256,7 @@ function drawRescueRing(ctx, state, project) {
   ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1.5, r * 0.03);
   ctx.beginPath(); ctx.ellipse(centre.x, centre.y, r * 0.86 * pulse, r * 1.02 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
-  if (r > 34) label(ctx, `RESCUE RING · ${state.ring.island.waiting} waiting`, centre.x, centre.y - r * 1.32, 17, '#ffe08a');
+  if (r > 34) label(ctx, `RESCUE RING · ${state.ring.island.waiting} waiting`, centre.x, centre.y - r * 1.32, 19, '#ffe08a', true);
 }
 
 // The storm wall closing in behind the aircraft: dark cloud banks framing the
@@ -281,9 +283,17 @@ export function drawStormWall(ctx, state) {
   label(ctx, 'STORM WALL BEHIND YOU', 142, 598, 17, '#cdd8ff');
 }
 
-export function label(ctx, text, x, y, size = 16, colour = '#ffffff') {
-  ctx.font = `700 ${size}px system-ui, sans-serif`;
+export function label(ctx, text, x, y, size = 16, colour = '#ffffff', pill = false) {
+  ctx.font = `800 ${size}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
+  if (pill) {
+    // Dark backing so key labels survive at contact-sheet size.
+    const w = ctx.measureText(text).width + 22;
+    ctx.fillStyle = 'rgba(10,14,28,0.72)';
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - size - 6, w, size + 15, 9);
+    ctx.fill();
+  }
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,14,28,0.75)';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = colour;
