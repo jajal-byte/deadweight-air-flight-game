@@ -44,6 +44,19 @@ export function drawAircraft(ctx, state, cx, cy, scale) {
   ctx.quadraticCurveTo(90, 44, -60, 80); ctx.quadraticCurveTo(-130, 84, -150, 66);
   ctx.closePath(); ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
 
+  // v3 cheatline: a red stripe along the cabin so the fuselage reads as a
+  // painted airliner at thumbnail size, not a flat blue blob.
+  ctx.strokeStyle = '#ff3355'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-138, 38);
+  ctx.quadraticCurveTo(-10, 8, 168, -30);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-138, 48);
+  ctx.quadraticCurveTo(-10, 18, 164, -20);
+  ctx.stroke();
+
   drawTailFin(ctx, ac);
   drawCabinWindows(ctx, state);
   drawCargoCrates(ctx, state);
@@ -113,12 +126,12 @@ function drawCabinWindows(ctx, state) {
   for (let i = 0; i < shown; i++) {
     const wx = 58 - i * 27, wy = -38 + i * 3.4;
     ctx.fillStyle = i < state.passengers ? '#ffe9b8' : '#274b73';
-    ctx.beginPath(); ctx.ellipse(wx, wy, 11.5, 13.5, 0.12, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(16,19,31,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(wx, wy, 12.5, 14.5, 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(16,19,31,0.65)'; ctx.lineWidth = 2.5; ctx.stroke();
     if (i < state.passengers) {
       const skins = ['#f2c79b', '#c68863', '#8d5a3b', '#f7d7b5'];
       const hairs = ['#24304d', '#5b3a1e', '#10131f', '#b5533c'];
-      head(ctx, wx, wy + 1, 7.5, skins[i % 4], hairs[i % 4]);
+      head(ctx, wx, wy + 1, 8.2, skins[i % 4], hairs[i % 4]);
     }
   }
   if (state.passengers > shown) {

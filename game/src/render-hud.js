@@ -55,38 +55,39 @@ export function drawHud(ctx, state, opts = {}) {
   if (!state.stalling || Math.sin(state.time * 10) > -0.3) ctx.fillText(stallText, gx, gy + gh + 30);
 
   }
-  // Top-left status: passengers, cargo, score, aircraft.
-  panel(ctx, 24, 132, 330, 118, 14);
+  // Top-left status: passengers, cargo, score, aircraft. v3 panels are
+  // shorter than v2's so the scene, not the chrome, owns the cover.
+  panel(ctx, 24, 128, 330, 96, 14);
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   ctx.font = '800 21px system-ui, sans-serif';
-  ctx.fillText(`✈ ${ac.name}  (${state.aircraftIdx + 1}/9)`, 44, 166);
+  ctx.fillText(`✈ ${ac.name}  (${state.aircraftIdx + 1}/9)`, 44, 158);
   ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText(`Passengers ${state.passengers}/${ac.seats}   Cargo ${state.cargo}`, 44, 196);
-  ctx.fillText(`Rescued ${state.rescued}   Score ${finalScore(state)}`, 44, 226);
+  ctx.fillText(`Passengers ${state.passengers}/${ac.seats}   Cargo ${state.cargo}`, 44, 186);
+  ctx.fillText(`Rescued ${state.rescued}   Score ${finalScore(state)}`, 44, 212);
   // Seat pips: gold = a rescued person aboard, each one real kilograms.
   for (let i = 0; i < ac.seats; i++) {
     ctx.fillStyle = i < state.passengers ? COLOURS.gold : 'rgba(255,255,255,0.22)';
-    ctx.beginPath(); ctx.arc(340 - (ac.seats - 1 - i) * 13, 160, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(340 - (ac.seats - 1 - i) * 13, 152, 5.5, 0, Math.PI * 2); ctx.fill();
   }
 
   // Top-right: objective + tide clock.
-  panel(ctx, VIEW.w - 386, 132, 362, 118, 14);
+  panel(ctx, VIEW.w - 386, 128, 362, 96, 14);
   ctx.fillStyle = '#ffe08a'; ctx.font = '800 20px system-ui, sans-serif';
   const objective = state.ring
     ? `Ring: ${state.ring.island.name} · ${Math.round(ringDistance(state))} m`
     : 'All rescued — LAND on the runway!';
-  ctx.fillText(objective, VIEW.w - 366, 166);
+  ctx.fillText(objective, VIEW.w - 366, 158);
   ctx.fillStyle = '#ffffff'; ctx.font = '700 19px system-ui, sans-serif';
-  ctx.fillText(`Runway left: ${Math.round(usableRunwayLength(state))} m (tide ${Math.round(tideFraction(state) * 100)}%)`, VIEW.w - 366, 196);
+  ctx.fillText(`Runway left: ${Math.round(usableRunwayLength(state))} m (tide ${Math.round(tideFraction(state) * 100)}%)`, VIEW.w - 366, 184);
   ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  roundRect(ctx, VIEW.w - 366, 210, 322, 16, 6); ctx.fill();
-  ctx.fillStyle = '#1273a8';
-  roundRect(ctx, VIEW.w - 366, 210, 322 * tideFraction(state), 16, 6); ctx.fill();
+  roundRect(ctx, VIEW.w - 366, 196, 322, 16, 6); ctx.fill();
+  ctx.fillStyle = '#1a8fc1';
+  roundRect(ctx, VIEW.w - 366, 196, 322 * tideFraction(state), 16, 6); ctx.fill();
 
   // OVERLOAD banner: the decision every rescue builds toward, named with
   // its three ways out. Only when the wing is truly near the stall.
   if (isOverloaded(state) && state.mode === 'fly') {
-    const bw = 620, bx = VIEW.w / 2 - bw / 2, by = 260;
+    const bw = 660, bx = VIEW.w / 2 - bw / 2, by = 238;
     ctx.fillStyle = 'rgba(120,10,32,0.88)';
     roundRect(ctx, bx, by, bw, 62, 14); ctx.fill();
     ctx.strokeStyle = COLOURS.danger; ctx.lineWidth = 2.5;
@@ -102,7 +103,8 @@ export function drawHud(ctx, state, opts = {}) {
     panel(ctx, VIEW.w / 2 - 430, opts.cockpit ? VIEW.h - 272 : VIEW.h - 176, 860, 44, 12);
     label(ctx, state.message, VIEW.w / 2, opts.cockpit ? VIEW.h - 243 : VIEW.h - 147, 21, '#ffffff');
   }
-  if (!opts.cockpit) drawCompass(ctx, state);
+  // v3: no compass tape. HDG already sits in the bottom bar; the tape was
+  // a third heading readout crowding the cover's sky (antislop removal).
 }
 
 function instrument(ctx, name, value, cx, cy, colour = '#ffffff') {
@@ -113,36 +115,13 @@ function instrument(ctx, name, value, cx, cy, colour = '#ffffff') {
   ctx.fillText(value, cx, cy + 16);
 }
 
-function drawCompass(ctx, state) {
-  // Heading tape with markers for the ring (gold) and runway (white).
-  const cx = VIEW.w / 2, y = 150;
-  panel(ctx, cx - 210, y - 26, 420, 44, 10);
-  ctx.textAlign = 'center'; ctx.font = '800 17px system-ui, sans-serif';
-  for (let d = -60; d <= 60; d += 15) {
-    const hdg = (headingDegrees(state.plane.heading) + d + 360) % 360;
-    const x = cx + d * 3.2;
-    ctx.fillStyle = hdg % 90 === 0 ? '#ffffff' : '#7e93bd';
-    ctx.fillText(hdg % 90 === 0 ? 'NESW'[hdg / 90] : String(hdg), x, y + 6);
-  }
-  marker(ctx, state, state.ring ? Math.atan2(state.ring.x - state.plane.x, -(state.ring.z - state.plane.z)) : null, COLOURS.gold, cx, y);
-  const rw = state.world.runway;
-  marker(ctx, state, Math.atan2(rw.x - state.plane.x, -(rw.z - state.plane.z)), '#ffffff', cx, y);
-}
-
-function marker(ctx, state, bearing, colour, cx, y) {
-  if (bearing === null) return;
-  let diff = (bearing - state.plane.heading) * 180 / Math.PI;
-  while (diff > 180) diff -= 360;
-  while (diff < -180) diff += 360;
-  const x = cx + Math.max(-200, Math.min(200, diff * 3.2));
-  ctx.fillStyle = colour;
-  ctx.beginPath();
-  ctx.moveTo(x, y - 22); ctx.lineTo(x - 8, y - 34); ctx.lineTo(x + 8, y - 34);
-  ctx.closePath(); ctx.fill();
-}
-
 export function drawMap(ctx, state) {
-  ctx.fillStyle = 'rgba(7,26,48,0.96)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  // v3 chart: sea gradient instead of flat near-black, a dashed gold route
+  // plane -> ring -> runway, and fewer, non-colliding island names. v2's
+  // chart read as green billiard balls with overlapping labels.
+  const seaGrad = ctx.createLinearGradient(0, 0, 0, VIEW.h);
+  seaGrad.addColorStop(0, '#0d3a5f'); seaGrad.addColorStop(1, '#082a47');
+  ctx.fillStyle = seaGrad; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   drawTitle(ctx, false);
   label(ctx, 'CHART — 24 islands · 18 storm gates · gold ring = next rescue · white strip = sinking runway', VIEW.w / 2, 118, 20, '#cdd8ff');
   const mapX = (x) => VIEW.w / 2 + x * 0.155;
@@ -153,23 +132,36 @@ export function drawMap(ctx, state) {
     ctx.beginPath(); ctx.moveTo(90, mapY(i * 550)); ctx.lineTo(VIEW.w - 90, mapY(i * 550)); ctx.stroke();
   }
   for (const gate of state.world.gates) {
-    ctx.fillStyle = gate.threaded ? 'rgba(46,230,107,0.5)' : 'rgba(28,34,64,0.95)';
-    ctx.beginPath(); ctx.arc(mapX(gate.x), mapY(gate.z), gate.radius * 0.14, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(160,180,255,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Storm gates as small hollow rings: weather to thread, not dark discs
+    // competing with the islands.
+    ctx.strokeStyle = gate.threaded ? 'rgba(46,230,107,0.85)' : 'rgba(160,180,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mapX(gate.x), mapY(gate.z), Math.max(7, gate.radius * 0.085), 0, Math.PI * 2); ctx.stroke();
   }
   for (const isl of state.world.islands) {
     const x = mapX(isl.x), y = mapY(isl.z), r = Math.max(9, isl.radius * 0.13);
-    ctx.fillStyle = COLOURS.sand;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = COLOURS.grass;
-    ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, Math.PI * 2); ctx.fill();
+    // Irregular coastline: radius wobbles by a per-island phase so no two
+    // islands are the same circle.
+    const phase = (isl.name.length * 1.7 + isl.radius) % 6.28;
+    const blob = (rr) => {
+      ctx.beginPath();
+      for (let k = 0; k <= 14; k++) {
+        const ang = (k / 14) * Math.PI * 2;
+        const wob = 1 + 0.16 * Math.sin(ang * 3 + phase) + 0.08 * Math.sin(ang * 5 - phase);
+        const px = x + Math.cos(ang) * rr * wob, py = y + Math.sin(ang) * rr * 0.86 * wob;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+    ctx.fillStyle = COLOURS.sand; blob(r); ctx.fill();
+    ctx.fillStyle = COLOURS.grass; blob(r * 0.72); ctx.fill();
     if (isl.waiting > 0) {
       ctx.fillStyle = COLOURS.danger;
       ctx.beginPath(); ctx.arc(x + r * 0.7, y - r * 0.7, 11, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 14px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(String(isl.waiting), x + r * 0.7, y - r * 0.7 + 5);
     }
-    if (r > 31) label(ctx, isl.name, x, y + r + 15, 13, '#dbe7ff');
+    if (r > 40) label(ctx, isl.name, x, y + r + 16, 14, '#dbe7ff');
   }
   const rw = state.world.runway;
   ctx.save();
@@ -185,7 +177,16 @@ export function drawMap(ctx, state) {
     ctx.strokeStyle = COLOURS.gold; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(mapX(state.ring.x), mapY(state.ring.z), 34 + Math.sin(state.time * 3) * 4, 0, Math.PI * 2); ctx.stroke();
   }
-  // The aircraft, as a heading arrow.
+  // Dashed gold route: where you are, who is next, where you must land.
+  ctx.strokeStyle = 'rgba(255,195,0,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.moveTo(mapX(state.plane.x), mapY(state.plane.z));
+  if (state.ring) ctx.lineTo(mapX(state.ring.x), mapY(state.ring.z));
+  ctx.lineTo(mapX(rw.x), mapY(rw.z));
+  ctx.stroke(); ctx.setLineDash([]);
+  // The aircraft, as a heading arrow inside a white locator ring.
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(mapX(state.plane.x), mapY(state.plane.z), 26, 0, Math.PI * 2); ctx.stroke();
   ctx.save();
   ctx.translate(mapX(state.plane.x), mapY(state.plane.z));
   ctx.rotate(state.plane.heading);
@@ -201,25 +202,27 @@ export function drawMap(ctx, state) {
 
 export function drawCockpitFrame(ctx, state) {
   // Windshield pillars and a lit instrument panel for the cockpit view (C).
+  // v3: slimmer pillars and a lower dash — v2's cockpit was mostly black
+  // frame with a keyhole of sunset in the middle.
   ctx.fillStyle = '#14182e';
   ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.lineTo(300, 0); ctx.lineTo(120, VIEW.h); ctx.lineTo(0, VIEW.h);
+  ctx.moveTo(0, 0); ctx.lineTo(205, 0); ctx.lineTo(80, VIEW.h); ctx.lineTo(0, VIEW.h);
   ctx.closePath(); ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(VIEW.w, 0); ctx.lineTo(VIEW.w - 300, 0); ctx.lineTo(VIEW.w - 120, VIEW.h); ctx.lineTo(VIEW.w, VIEW.h);
+  ctx.moveTo(VIEW.w, 0); ctx.lineTo(VIEW.w - 205, 0); ctx.lineTo(VIEW.w - 80, VIEW.h); ctx.lineTo(VIEW.w, VIEW.h);
   ctx.closePath(); ctx.fill();
-  ctx.fillRect(0, 0, VIEW.w, 54);
-  const dashY = VIEW.h - 210;
+  ctx.fillRect(0, 0, VIEW.w, 46);
+  const dashY = VIEW.h - 182;
   const dash = ctx.createLinearGradient(0, dashY, 0, VIEW.h);
   dash.addColorStop(0, '#232a45'); dash.addColorStop(1, '#10131f');
   ctx.fillStyle = dash;
   ctx.beginPath();
   ctx.moveTo(90, VIEW.h); ctx.lineTo(190, dashY); ctx.lineTo(VIEW.w - 190, dashY); ctx.lineTo(VIEW.w - 90, VIEW.h);
   ctx.closePath(); ctx.fill();
-  gauge(ctx, 360, dashY + 96, 62, 'SPD', Math.round(state.plane.speed), state.plane.speed / 200, '#4cc9f0');
-  gauge(ctx, 540, dashY + 96, 62, 'ALT', Math.round(state.plane.alt), state.plane.alt / 900, '#2ee66b');
-  gauge(ctx, 720, dashY + 96, 62, 'WEIGHT', Math.round(totalWeightKg(state)), weightFraction(state), COLOURS.danger);
-  gauge(ctx, 900, dashY + 96, 62, 'FUEL', Math.round(state.fuel), state.fuel / 100, '#ffc300');
+  gauge(ctx, 360, dashY + 84, 56, 'SPD', Math.round(state.plane.speed), state.plane.speed / 200, '#4cc9f0');
+  gauge(ctx, 540, dashY + 84, 56, 'ALT', Math.round(state.plane.alt), state.plane.alt / 900, '#2ee66b');
+  gauge(ctx, 720, dashY + 84, 56, 'WEIGHT', Math.round(totalWeightKg(state)), weightFraction(state), COLOURS.danger);
+  gauge(ctx, 900, dashY + 84, 56, 'FUEL', Math.round(state.fuel), state.fuel / 100, '#ffc300');
   // Yoke that tilts with the roll input.
   ctx.save();
   ctx.translate(VIEW.w / 2, VIEW.h + 6); ctx.rotate(state.plane.roll * 0.7);
@@ -246,19 +249,21 @@ function gauge(ctx, cx, cy, r, name, value, frac, colour) {
 
 export function drawEndScreen(ctx, state) {
   const won = state.mode === 'win';
-  ctx.fillStyle = won ? 'rgba(8,40,26,0.55)' : 'rgba(40,8,18,0.6)';
+  ctx.fillStyle = won ? 'rgba(8,40,26,0.38)' : 'rgba(40,8,18,0.45)';
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
-  panel(ctx, VIEW.w / 2 - 420, 150, 840, 500, 24);
+  // v3: panel lifted and shrunk so the landed aircraft shows below it
+  // instead of hiding behind the score card.
+  panel(ctx, VIEW.w / 2 - 400, 84, 800, 472, 24);
   ctx.textAlign = 'center';
   ctx.font = '900 42px system-ui, sans-serif';
   ctx.fillStyle = won ? '#2ee66b' : COLOURS.danger;
-  ctx.fillText(won ? 'YOU LANDED IT — HEAVY AND ALL' : 'THE SEA WINS THIS ONE', VIEW.w / 2, 232);
+  ctx.fillText(won ? 'YOU LANDED IT — HEAVY AND ALL' : 'THE SEA WINS THIS ONE', VIEW.w / 2, 168);
   ctx.font = '700 24px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
   const lines = won
     ? [`Touchdown: ${state.landingQuality}, with ${Math.round(usableRunwayLength(state))} m of runway still dry.`,
        `Passengers delivered: ${state.passengers}  ·  rescued in total: ${state.rescued}`]
     : [state.lossReason, `Passengers aboard: ${state.passengers}  ·  rescued in total: ${state.rescued}`];
-  lines.forEach((line, i) => ctx.fillText(line, VIEW.w / 2, 282 + i * 36));
+  lines.forEach((line, i) => ctx.fillText(line, VIEW.w / 2, 214 + i * 36));
   ctx.font = '800 26px system-ui, sans-serif'; ctx.fillStyle = '#ffe08a';
   const rows = [
     [`Passengers rescued × ${SCORE.passenger}`, state.rescued * SCORE.passenger],
@@ -269,15 +274,15 @@ export function drawEndScreen(ctx, state) {
   ];
   rows.forEach(([name, pts], i) => {
     ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
-    ctx.fillText(name, VIEW.w / 2 - 330, 386 + i * 40);
+    ctx.fillText(name, VIEW.w / 2 - 320, 316 + i * 38);
     ctx.textAlign = 'right'; ctx.fillStyle = pts < 0 ? COLOURS.danger : '#2ee66b';
-    ctx.fillText(String(pts), VIEW.w / 2 + 330, 386 + i * 40);
+    ctx.fillText(String(pts), VIEW.w / 2 + 320, 316 + i * 38);
   });
   ctx.textAlign = 'center';
   ctx.font = '900 40px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
-  ctx.fillText(`SCORE ${finalScore(state)}`, VIEW.w / 2, 606);
+  ctx.fillText(`SCORE ${finalScore(state)}`, VIEW.w / 2, 512);
   ctx.font = '700 21px system-ui, sans-serif'; ctx.fillStyle = '#9fb4d8';
-  ctx.fillText('R — fly again   ·   1-9 — pick an unlocked aircraft', VIEW.w / 2, 640);
+  ctx.fillText('R — fly again   ·   1-9 — pick an unlocked aircraft', VIEW.w / 2, 542);
 }
 
 export function drawMenu(ctx, state) {

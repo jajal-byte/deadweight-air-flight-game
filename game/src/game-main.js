@@ -8,7 +8,7 @@ import { stepFlight, aircraftOf } from './flight-physics.js';
 import { refreshRing, tryRescue, dropCargo, burnReserve, stepStormGates, say } from './missions-rescue.js';
 import { createInput } from './input-controls.js';
 import { createAudio } from './audio-synth.js';
-import { drawSkyAndSea, drawWorld, drawStormWall, VIEW } from './render-terrain.js';
+import { drawSkyAndSea, drawWorld, drawStormWall, makeProjector, VIEW } from './render-terrain.js';
 import { drawAircraft } from './render-aircraft.js';
 import { drawTitle, drawHud, drawMap, drawCockpitFrame, drawEndScreen, drawMenu } from './render-hud.js';
 
@@ -50,14 +50,14 @@ function applyShotPreset(name) {
     state.score = 8000;
     state.world.islands[1].waiting = 3;
     refreshRing(state);
-    state.ring = { island: state.world.islands[1], x: -260, z: -820, alt: 300, radius: 95 };
-    state.planeScreen = { x: 372, y: 412, scale: 1.16 };
+    state.ring = { island: state.world.islands[1], x: -120, z: -900, alt: 320, radius: 100 };
+    state.planeScreen = { x: 348, y: 402, scale: 1.12 };
     say(state, 'FULL: 8 aboard and sinking — 3 still waiting at the ring ahead.');
     state.messageUntil = state.time + 99;
   } else if (name === 'gate') {
     // Cockpit view threading the storm gate that guards the runway approach.
     state.mode = 'fly'; state.time = 150; state.cockpit = true;
-    p.x = 380; p.z = -820; p.alt = 300; p.heading = 0.51; p.roll = -0.18; p.pitch = 0.02;
+    p.x = 300; p.z = -760; p.alt = 320; p.heading = 0.44; p.roll = -0.18; p.pitch = 0.02;
     p.speed = 96; p.throttle = 0.8;
     state.passengers = 4; state.rescued = 4; state.cargo = 2; state.fuel = 58; state.reserve = 20;
     state.score = 4150; state.inGate = true; state.shake = 0.4;
@@ -81,7 +81,7 @@ function applyShotPreset(name) {
     state.fuel = 14; state.reserve = 0; state.gatesThreaded = 4;
     state.score = 11 * 1000 + 4 * 150 - 2 * 250;
     state.landingQuality = 'butter-smooth';
-    state.planeScreen = { x: 640, y: 500, scale: 0.9 };
+    state.planeScreen = { x: 640, y: 678, scale: 0.88 };
     refreshRing(state);
     state.ring = null; // delivered: no next ring hangs over the end screen
   }
@@ -124,6 +124,18 @@ function render() {
   drawSkyAndSea(ctx, state);
   drawWorld(ctx, state);
   if (shot === 'cover') drawStormWall(ctx, state);
+  // Dashed gold route from the nose to the rescue ring (v3): the objective
+  // reads as a path, not just a floating circle.
+  if (state.ring && !state.cockpit && state.mode === 'fly') {
+    const ringPt = makeProjector(state)(state.ring.x, state.ring.z, state.ring.alt);
+    if (ringPt) {
+      const s = state.planeScreen;
+      ctx.strokeStyle = 'rgba(255,195,0,0.75)'; ctx.lineWidth = 3; ctx.setLineDash([9, 8]);
+      ctx.beginPath(); ctx.moveTo(s.x + 190 * s.scale, s.y - 40 * s.scale);
+      ctx.quadraticCurveTo((s.x + ringPt.x) / 2, Math.min(s.y, ringPt.y) - 46, ringPt.x, ringPt.y);
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
   if (state.cockpit) {
     drawCockpitFrame(ctx, state);
   } else {

@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/jajal-byte/deadweight-air-flight-game/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/jajal-byte/deadweight-air-flight-game/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-**DEADWEIGHT AIR v2 — every rescue makes you heavier: 24 islands, 18 storm
+**DEADWEIGHT AIR v3 — every rescue makes you heavier: 24 islands, 18 storm
 gates, 9 aircraft, 1 sinking runway.**
 
 People are stranded on 24 seeded islands. Fly through the gold rescue ring over
@@ -17,7 +17,9 @@ gone), drop flaps (G, slower stall but more drag), or nurse a heavy
 aircraft through 18 storm gates to the one runway —
 which the tide is eating from the far end, metre by metre, the whole flight.
 Land gently on what is still dry to win; stall, ditch, run dry or shake apart
-in the storm shear and the sea wins.
+in the storm shear and the sea wins. A dashed gold route always points from
+your nose to the next rescue ring, and the chart (M) draws the whole route —
+you, the ring, the drowning runway — over irregular island coastlines.
 
 Entered in make.fun's [“Make the best flight game” bounty](https://make.fun/bounty/best-flight-game-20261219-1200)
 ($100 in USDC, 50 paid places).

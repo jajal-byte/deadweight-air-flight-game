@@ -34,8 +34,10 @@ export const WORLD = {
 };
 
 export const COLOURS = {
-  skyTop: '#1b2a6b', skyMid: '#7b2d8b', skyLow: '#ff7e47', sun: '#ffd23f',
-  seaDeep: '#0b3d66', seaLight: '#1273a8', sand: '#f2d492', grass: '#2e9e5b',
-  grassDark: '#1d7040', rock: '#6b5d4f', storm: '#14182e', gold: '#ffc300',
-  ink: '#10131f', panel: 'rgba(10,14,28,0.82)', danger: '#ff3355', ok: '#2ee66b',
+  // v3 palette: brighter sunset and sea so the scene survives thumbnail
+  // size; v2's near-black storm masses swallowed the runway and ring.
+  skyTop: '#2b3f9e', skyMid: '#b03a8c', skyLow: '#ff8c42', sun: '#ffd23f',
+  seaDeep: '#0d4a73', seaLight: '#1a8fc1', sand: '#f7dc9a', grass: '#35b567',
+  grassDark: '#1d7a44', rock: '#6b5d4f', storm: '#232a4a', gold: '#ffc300',
+  ink: '#10131f', panel: 'rgba(10,14,28,0.78)', danger: '#ff3355', ok: '#2ee66b',
 };

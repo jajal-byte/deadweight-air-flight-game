@@ -162,11 +162,11 @@ function drawStormGate(ctx, state, project, gate) {
   if (w < 8 || base.x < -w || base.x > VIEW.w + w) return;
   // A pillar of black cloud with a pale gold eye in the middle.
   const grad = ctx.createLinearGradient(base.x - w, 0, base.x + w, 0);
-  grad.addColorStop(0, 'rgba(20,24,46,0)');
-  grad.addColorStop(0.3, 'rgba(20,24,46,0.62)');
-  grad.addColorStop(0.5, 'rgba(38,44,78,0.55)');
-  grad.addColorStop(0.7, 'rgba(20,24,46,0.62)');
-  grad.addColorStop(1, 'rgba(20,24,46,0)');
+  grad.addColorStop(0, 'rgba(35,42,74,0)');
+  grad.addColorStop(0.3, 'rgba(35,42,74,0.40)');
+  grad.addColorStop(0.5, 'rgba(64,72,116,0.34)');
+  grad.addColorStop(0.7, 'rgba(35,42,74,0.40)');
+  grad.addColorStop(1, 'rgba(35,42,74,0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.moveTo(base.x - w, base.y);
@@ -175,11 +175,19 @@ function drawStormGate(ctx, state, project, gate) {
   ctx.quadraticCurveTo(base.x + w * 0.8, top.y + 60, base.x + w, base.y);
   ctx.closePath(); ctx.fill();
   // Cloud puffs capping the pillar so it reads as weather, not a mountain.
-  ctx.fillStyle = 'rgba(24,29,56,0.92)';
+  // v3: smaller, lighter puffs — v2's black ellipses merged into one blob
+  // that hid the ring and runway behind them.
+  ctx.fillStyle = 'rgba(43,51,88,0.78)';
   for (let i = 0; i < 5; i++) {
-    const px = base.x + (i - 2) * w * 0.34;
-    const py = top.y + Math.abs(i - 2) * w * 0.10;
-    ctx.beginPath(); ctx.ellipse(px, py, w * 0.34, w * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+    const px = base.x + (i - 2) * w * 0.30;
+    const py = top.y + Math.abs(i - 2) * w * 0.08;
+    ctx.beginPath(); ctx.ellipse(px, py, w * 0.27, w * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(120,132,190,0.35)';
+  for (let i = 0; i < 5; i++) {
+    const px = base.x + (i - 2) * w * 0.30;
+    const py = top.y - w * 0.05 + Math.abs(i - 2) * w * 0.08;
+    ctx.beginPath(); ctx.ellipse(px, py, w * 0.20, w * 0.09, 0, 0, Math.PI * 2); ctx.fill();
   }
   // Rain streaks inside the pillar.
   ctx.strokeStyle = 'rgba(180,210,255,0.5)'; ctx.lineWidth = 1.5;
@@ -190,9 +198,11 @@ function drawStormGate(ctx, state, project, gate) {
   }
   // The gold eye: thread it for the bonus.
   const eye = project(gate.x, gate.z, 215);
-  if (eye && !gate.threaded && w < 300) {
-    ctx.strokeStyle = 'rgba(255,195,0,0.85)'; ctx.lineWidth = Math.max(2, 5 * base.scale);
-    ctx.beginPath(); ctx.ellipse(eye.x, eye.y, w * 0.30, w * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+  if (eye && !gate.threaded && w < 340) {
+    ctx.strokeStyle = 'rgba(255,195,0,0.95)'; ctx.lineWidth = Math.max(3, 7 * base.scale);
+    ctx.shadowColor = 'rgba(255,195,0,0.75)'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.ellipse(eye.x, eye.y, w * 0.34, w * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
   }
   if (w > 240) label(ctx, 'STORM GATE', base.x, top.y - 14, 17, '#cdd8ff', true);
 }
@@ -207,8 +217,21 @@ function drawRunway(ctx, state, project) {
   const c = corner(rw.length / 2, rw.width), d = corner(rw.length / 2, -rw.width);
   if (!a || !b || !c || !d) return;
   // The full strip, then the tide swallowing its near end.
-  ctx.fillStyle = '#3a3f4a';
+  ctx.fillStyle = '#2e3342';
   poly(ctx, [a, b, c, d]);
+  // White edge lines + amber edge lights so the strip reads as a runway
+  // at thumbnail size, not a grey smudge on the island (v3).
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+  ctx.fillStyle = '#ffb703';
+  for (let i = 0; i <= 8; i++) {
+    const along = -rw.length / 2 + (rw.length * i) / 8;
+    for (const across of [-rw.width - 6, rw.width + 6]) {
+      const lamp = corner(along, across, 10);
+      if (lamp) { ctx.beginPath(); ctx.arc(lamp.x, lamp.y, Math.max(2, 5 * lamp.scale), 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
   const tideEdge = -rw.length / 2 + usable;
   const ta = corner(tideEdge, -rw.width - 14, 8), tb = corner(tideEdge, rw.width + 14, 8);
   const tc = corner(rw.length / 2, rw.width + 14, 8), td = corner(rw.length / 2, -rw.width - 14, 8);
@@ -235,10 +258,10 @@ function drawRunway(ctx, state, project) {
   const midA = corner(-rw.length / 2 + 60, 0, 9), midB = corner(tideEdge - 10, 0, 9);
   if (midA && midB) { ctx.beginPath(); ctx.moveTo(midA.x, midA.y); ctx.lineTo(midB.x, midB.y); ctx.stroke(); }
   ctx.setLineDash([]);
-  const labelPt = corner(0, 0, 130);
+  const labelPt = corner(0, 0, 150);
   if (labelPt && labelPt.forward < 3400) {
-    label(ctx, `SINKING RUNWAY · ${Math.round(usable)} m left`, labelPt.x, labelPt.y, 22, '#ffffff', true);
-    label(ctx, `tide ${Math.round(tideFraction(state) * 100)}% — land before it drowns`, labelPt.x, labelPt.y + 27, 16, '#ffe08a', true);
+    label(ctx, `SINKING RUNWAY · ${Math.round(usable)} m left`, labelPt.x + 34, labelPt.y, 24, '#ffffff', true);
+    label(ctx, `tide ${Math.round(tideFraction(state) * 100)}% — land before it drowns`, labelPt.x + 34, labelPt.y + 29, 17, '#ffe08a', true);
   }
 }
 
@@ -262,16 +285,18 @@ function drawRescueRing(ctx, state, project) {
 // The storm wall closing in behind the aircraft: dark cloud banks framing the
 // left of the screen with lightning, so the weather reads as pursuit.
 export function drawStormWall(ctx, state) {
-  const grad = ctx.createLinearGradient(0, 0, 430, 0);
-  grad.addColorStop(0, 'rgba(13,16,34,0.96)');
-  grad.addColorStop(0.75, 'rgba(20,24,46,0.55)');
-  grad.addColorStop(1, 'rgba(20,24,46,0)');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, 430, VIEW.h);
-  ctx.fillStyle = 'rgba(24,29,56,0.95)';
+  // v3: a narrower, lighter wall hugging the left edge. v2's wall reached
+  // a third across the cover and fought the aircraft for the same pixels.
+  const grad = ctx.createLinearGradient(0, 0, 300, 0);
+  grad.addColorStop(0, 'rgba(19,23,48,0.92)');
+  grad.addColorStop(0.7, 'rgba(35,42,74,0.45)');
+  grad.addColorStop(1, 'rgba(35,42,74,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 300, VIEW.h);
+  ctx.fillStyle = 'rgba(43,51,88,0.88)';
   for (let i = 0; i < 9; i++) {
-    const cx = 30 + (i % 3) * 105 + Math.sin(state.time * 0.6 + i) * 8;
+    const cx = 6 + (i % 3) * 72 + Math.sin(state.time * 0.6 + i) * 8;
     const cy = 70 + i * 88;
-    ctx.beginPath(); ctx.ellipse(cx, cy, 150, 62, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, cy, 108, 50, 0, 0, Math.PI * 2); ctx.fill();
   }
   if (Math.sin(state.time * 2.3) > 0.93) {
     ctx.strokeStyle = '#fff7ae'; ctx.lineWidth = 3;
@@ -280,7 +305,7 @@ export function drawStormWall(ctx, state) {
     for (let i = 0; i < 5; i++) { lx += (i % 2 ? -26 : 30); ly += 52; ctx.lineTo(lx, ly); }
     ctx.stroke();
   }
-  label(ctx, 'STORM WALL BEHIND YOU', 142, 598, 17, '#cdd8ff');
+  label(ctx, 'STORM WALL BEHIND YOU', 118, 598, 16, '#cdd8ff');
 }
 
 export function label(ctx, text, x, y, size = 16, colour = '#ffffff', pill = false) {
