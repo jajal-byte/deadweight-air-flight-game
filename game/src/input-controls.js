@@ -1,7 +1,7 @@
 // Keyboard + mouse. Arrows/WASD pitch and roll, Shift/Ctrl (or +/-) throttle,
 // mouse position steers when held over the canvas, and one key per decision:
 // SPACE rescue, X drop cargo, F burn reserve, M map, C cockpit, P pause,
-// R restart, 1-9 pick an unlocked aircraft.
+// R restart, 1-9/0/-/= pick an unlocked aircraft.
 export function createInput(canvas, callbacks) {
   const keys = new Set();
   const mouse = { x: 0, y: 0, active: false };

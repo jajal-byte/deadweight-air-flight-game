@@ -47,8 +47,15 @@ export function stepFlight(state, input, dt) {
   const p = state.plane;
   const heavy = totalWeightKg(state) / ac.emptyKg; // 1.0 empty, ~1.9 loaded
 
+  // Panic shift: rescued passengers are live weight. Overloaded, stalling or
+  // inside a storm gate they surge to one side and the aircraft rolls itself —
+  // the heavier the cabin, the harder the pilot must fight the bank.
+  const scared = state.passengers > 0 && (isOverloaded(state) || state.inGate || state.stalling);
+  state.panicShift = clamp((state.panicShift || 0) + (scared ? dt * 0.22 : -dt * 0.3), 0, 1);
+  const panicRoll = Math.sin(state.time * 1.7) * state.panicShift * Math.min(0.45, state.passengers * 0.035);
+
   // Roll banks the aircraft; bank is what turns it, and weight widens the turn.
-  const targetRoll = input.roll * 0.95;
+  const targetRoll = input.roll * 0.95 + panicRoll;
   p.roll += (targetRoll - p.roll) * Math.min(1, dt * 3.2);
   p.heading += Math.sin(p.roll) * ac.turn / heavy * dt * (p.speed / 90);
 

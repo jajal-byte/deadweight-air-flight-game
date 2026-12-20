@@ -1,4 +1,4 @@
-// The archipelago: 24 seeded islands and 18 storm gates, generated the same
+// The archipelago: 32 seeded islands and 24 storm gates, generated the same
 // way every run for a given seed so screenshot presets are deterministic.
 import { WORLD } from './config.js';
 
@@ -7,7 +7,9 @@ const ISLAND_NAMES = [
   'Karang Merah', 'Laguna Biru', 'Pohon Tunggal', 'Muara Kecil', 'Tanjung Asap',
   'Pulau Kembar', 'Batu Layar', 'Rawa Bakau', 'Puncak Kabut', 'Gua Laut',
   'Pasir Hitam', 'Bukit Kapur', 'Teluk Bintang', 'Pulau Sunyi', 'Karang Api',
-  'Muara Besar', 'Tanjung Emas', 'Pulau Terakhir', 'Landasan Terakhir',
+  'Muara Besar', 'Tanjung Emas', 'Pulau Terakhir', 'Sarang Burung',
+  'Karang Hijau', 'Teluk Karang', 'Bukit Pasir', 'Pulau Kabut',
+  'Muara Sunyi', 'Tanjung Batu', 'Laguna Emas', 'Landasan Terakhir',
 ];
 
 // Small deterministic RNG (mulberry32) — same seed, same sea.
@@ -37,9 +39,9 @@ export function buildWorld(seed) {
     } while (tries < 40 && islands.some((o) => Math.hypot(o.x - x, o.z - z) < 520));
     islands.push(makeIsland(i, x, z, 170 + rng() * 190, 34 + rng() * 90, 1 + Math.floor(rng() * 3), rng));
   }
-  islands.push(makeIsland(23, WORLD.runway.x, WORLD.runway.z, 430, 30, 0, rng));
+  islands.push(makeIsland(WORLD.islandCount - 1, WORLD.runway.x, WORLD.runway.z, 430, 30, 0, rng));
 
-  // 18 storm gates: pillars of sheared wind strung between the islands.
+  // 24 storm gates: pillars of sheared wind strung between the islands.
   // Threading one shoves the aircraft sideways; the gold centre pays a bonus.
   const gates = [];
   for (let i = 0; i < WORLD.gateCount; i++) {

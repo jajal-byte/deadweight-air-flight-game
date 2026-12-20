@@ -1,6 +1,6 @@
 // Pseudo-3D chase rendering on a 2D canvas: a camera sits behind and above
 // the aircraft, world points are projected through a simple pinhole, and the
-// sea, 24 islands, 18 storm gates, the gold rescue ring and the drowning
+// sea, 32 islands, 24 storm gates, the gold rescue ring and the drowning
 // runway are painted far-to-near. Sunset palette, no image assets.
 import { COLOURS } from './config.js';
 import { tideFraction, usableRunwayLength } from './flight-physics.js';

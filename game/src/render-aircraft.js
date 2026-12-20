@@ -1,6 +1,6 @@
 // The aircraft, drawn large from behind-side so the judge can see it bank,
 // see the passengers in the cabin windows, and see cargo crates still aboard.
-// Vector shapes only; the colour and size follow the selected of 9 aircraft.
+// Vector shapes only; the colour and size follow the selected of 12 aircraft.
 import { COLOURS } from './config.js';
 import { aircraftOf } from './flight-physics.js';
 

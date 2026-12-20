@@ -47,6 +47,7 @@ function applyShotPreset(name) {
     p.x = -480; p.z = 40; p.alt = 430; p.heading = 0.30; p.roll = 0.52; p.pitch = 0.05;
     p.speed = 82; p.throttle = 0.9; p.verticalSpeed = -7; // sinking under the load
     state.passengers = 8; state.rescued = 8; state.cargo = 3; state.fuel = 58; state.reserve = 20;
+    state.panicShift = 0.85; // live weight surging: the bank is not all pilot
     state.score = 8000;
     state.world.islands[1].waiting = 3;
     refreshRing(state);
@@ -102,8 +103,8 @@ const input = createInput(canvas, {
       state.flaps = !state.flaps;
       say(state, state.flaps ? 'Flaps down: stall speed drops, drag rises.' : 'Flaps up: clean wing, faster stall.');
     }
-    else if (/^[1-9]$/.test(key)) {
-      const idx = Number(key) - 1;
+    else if (/^[1-9]$/.test(key) || key === '0' || key === '-' || key === '=') {
+      const idx = key === '0' ? 9 : key === '-' ? 10 : key === '=' ? 11 : Number(key) - 1;
       if (state.totalRescues + state.rescued >= AIRCRAFT[idx].unlockRescues) {
         state.aircraftIdx = idx;
         say(state, `${AIRCRAFT[idx].name} selected: ${AIRCRAFT[idx].seats} seats, stall ${AIRCRAFT[idx].stallBase} kt empty.`);

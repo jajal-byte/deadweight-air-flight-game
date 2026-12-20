@@ -14,6 +14,9 @@ export const AIRCRAFT = [
   { name: 'Cendrawasih-7', emptyKg: 1210, maxSpeed: 166, stallBase: 58, climb: 37, turn: 0.56, seats: 11, color: '#f72585', unlockRescues: 16 },
   { name: 'Komodo-8',   emptyKg: 1360, maxSpeed: 174, stallBase: 61, climb: 39, turn: 0.51, seats: 13, color: '#90e07a', unlockRescues: 20 },
   { name: 'Naga-9',     emptyKg: 1540, maxSpeed: 186, stallBase: 65, climb: 43, turn: 0.46, seats: 16, color: '#ffffff', unlockRescues: 26 },
+  { name: 'Badak-10',   emptyKg: 1720, maxSpeed: 194, stallBase: 68, climb: 45, turn: 0.42, seats: 18, color: '#ffb703', unlockRescues: 32 },
+  { name: 'Kerbau-11',  emptyKg: 1920, maxSpeed: 202, stallBase: 71, climb: 47, turn: 0.38, seats: 20, color: '#8ecae6', unlockRescues: 40 },
+  { name: 'Gajah-12',   emptyKg: 2150, maxSpeed: 212, stallBase: 74, climb: 50, turn: 0.34, seats: 24, color: '#e0aaff', unlockRescues: 50 },
 ];
 
 export const PASSENGER_KG = 82;      // one rescued person, with their bag
@@ -26,8 +29,8 @@ export const TIDE_SECONDS = 420;     // runway fully drowned after this long
 export const SCORE = { passenger: 1000, cargoKept: 350, cargoDropped: -250, gateThreaded: 150, smoothLanding: 500 };
 
 export const WORLD = {
-  islandCount: 24,
-  gateCount: 18,
+  islandCount: 32,
+  gateCount: 24,
   runway: { x: 900, z: -1750, heading: 0, length: 620, width: 64 },
   start: { x: -650, z: 1500, heading: 0.25 },
   bounds: 2600,

@@ -15,7 +15,7 @@ export function drawTitle(ctx, big) {
   ctx.fillStyle = '#ffffff';
   ctx.fillText('DEADWEIGHT AIR', VIEW.w / 2, big ? 74 : 52);
   ctx.font = `700 ${big ? 25 : 19}px system-ui, sans-serif`;
-  const sub = 'every rescue makes you heavier: 24 islands, 18 storm gates, 9 aircraft, 1 sinking runway';
+  const sub = 'every rescue makes you heavier: 32 islands, 24 storm gates, 12 aircraft, 1 sinking runway';
   ctx.lineWidth = 5; ctx.strokeText(sub, VIEW.w / 2, big ? 112 : 82);
   ctx.fillStyle = '#ffe08a';
   ctx.fillText(sub, VIEW.w / 2, big ? 112 : 82);
@@ -59,7 +59,7 @@ export function drawHud(ctx, state, opts = {}) {
   panel(ctx, 24, 132, 330, 118, 14);
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
   ctx.font = '800 21px system-ui, sans-serif';
-  ctx.fillText(`✈ ${ac.name}  (${state.aircraftIdx + 1}/9)`, 44, 166);
+  ctx.fillText(`✈ ${ac.name}  (${state.aircraftIdx + 1}/12)`, 44, 166);
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.fillText(`Passengers ${state.passengers}/${ac.seats}   Cargo ${state.cargo}`, 44, 196);
   ctx.fillText(`Rescued ${state.rescued}   Score ${finalScore(state)}`, 44, 226);
@@ -96,6 +96,12 @@ export function drawHud(ctx, state, opts = {}) {
     ctx.fillText(`⚠ OVERLOAD — STALL ${Math.round(stallSpeed(state))} kt · SPD ${Math.round(p.speed)} kt`, VIEW.w / 2, by + 29);
     ctx.font = '800 18px system-ui, sans-serif'; ctx.fillStyle = '#ffd7de';
     ctx.fillText('X drop cargo −250 · F burn reserve · G flaps', VIEW.w / 2, by + 53);
+  }
+  // PANIC SHIFT: live weight surging sideways rolls the aircraft itself.
+  if ((state.panicShift || 0) > 0.25 && state.mode === 'fly') {
+    ctx.textAlign = 'center'; ctx.font = '900 24px system-ui, sans-serif';
+    ctx.fillStyle = '#ffb703';
+    ctx.fillText(`👥 PANIC SHIFT — ${state.passengers} passengers surging, fighting the bank!`, VIEW.w / 2, 344);
   }
 
   if (state.message && state.time < state.messageUntil) {
@@ -144,7 +150,7 @@ function marker(ctx, state, bearing, colour, cx, y) {
 export function drawMap(ctx, state) {
   ctx.fillStyle = 'rgba(7,26,48,0.96)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   drawTitle(ctx, false);
-  label(ctx, 'CHART — 24 islands · 18 storm gates · gold ring = next rescue · white strip = sinking runway', VIEW.w / 2, 118, 20, '#cdd8ff');
+  label(ctx, 'CHART — 32 islands · 24 storm gates · gold ring = next rescue · white strip = sinking runway', VIEW.w / 2, 118, 20, '#cdd8ff');
   const mapX = (x) => VIEW.w / 2 + x * 0.155;
   const mapY = (z) => 452 + z * 0.122;
   ctx.strokeStyle = 'rgba(255,255,255,0.10)';
@@ -195,7 +201,7 @@ export function drawMap(ctx, state) {
   const waiting = state.world.islands.reduce((s, i) => s + i.waiting, 0);
   panel(ctx, 24, VIEW.h - 92, 560, 68, 12);
   ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = '800 21px system-ui, sans-serif';
-  ctx.fillText(`Rescued ${state.rescued} · still waiting ${waiting} · gates threaded ${state.gatesThreaded}/18`, 44, VIEW.h - 50);
+  ctx.fillText(`Rescued ${state.rescued} · still waiting ${waiting} · gates threaded ${state.gatesThreaded}/24`, 44, VIEW.h - 50);
   label(ctx, 'M — back to flying', VIEW.w - 150, VIEW.h - 50, 19, '#9fb4d8');
 }
 
@@ -277,7 +283,7 @@ export function drawEndScreen(ctx, state) {
   ctx.font = '900 40px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
   ctx.fillText(`SCORE ${finalScore(state)}`, VIEW.w / 2, 606);
   ctx.font = '700 21px system-ui, sans-serif'; ctx.fillStyle = '#9fb4d8';
-  ctx.fillText('R — fly again   ·   1-9 — pick an unlocked aircraft', VIEW.w / 2, 640);
+  ctx.fillText('R — fly again   ·   1-9/0/-/= — pick an unlocked aircraft', VIEW.w / 2, 640);
 }
 
 export function drawMenu(ctx, state) {
@@ -287,11 +293,11 @@ export function drawMenu(ctx, state) {
   ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
   ctx.font = '700 25px system-ui, sans-serif';
   const brief = [
-    'People are stranded on 24 islands. Fly through the gold ring',
+    'People are stranded on 32 islands. Fly through the gold ring',
     'over an island and press SPACE to winch one aboard.',
     'Every rescue makes you HEAVIER: stall speed rises, climb fades,',
     'turns widen. Drop cargo (X), burn reserve (F) or drop flaps (G).',
-    'Thread 18 storm gates, then land on the one runway —',
+    'Thread 24 storm gates, then land on the one runway —',
     'before the tide drowns it.',
   ];
   brief.forEach((line, i) => ctx.fillText(line, VIEW.w / 2, 252 + i * 38));
